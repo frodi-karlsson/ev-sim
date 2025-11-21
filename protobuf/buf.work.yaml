@@ -1,0 +1,5 @@
+version: v1
+directories:
+  - main
+  - vendor/googleapis
+  - vendor/protovalidate/proto/protovalidate

@@ -1,0 +1,79 @@
+syntax = "proto3";
+
+package devices.v1;
+
+import "google/api/annotations.proto";
+import "buf/validate/validate.proto";
+
+message GetDeviceRequest {
+  string id = 1;
+}
+
+message UpdateDeviceRequest {
+  string id = 1;
+  Device device = 2;
+}
+
+message SaveDeviceRequest {
+  Device device = 1;
+}
+
+message DeleteDeviceRequest {
+  string id = 1;
+}
+
+message Device {
+  string name = 1 [
+    (buf.validate.field).string.min_len=1,
+    (buf.validate.field).string.max_len=100
+  ];
+  optional string description = 2 [
+    (buf.validate.field).string.max_len=100
+  ];
+}
+
+message SavedDevice {
+  string id = 1;
+  string name = 2;
+  string description = 3;
+}
+
+message DeleteDeviceResponse {
+}
+
+message HealthCheckRequest {
+}
+
+message HealthCheckResponse {
+}
+
+service DeviceService {
+  rpc GetDevice(GetDeviceRequest) returns (SavedDevice) {
+    option (google.api.http) = {
+        get: "/{id}"
+    };
+  }
+  rpc UpdateDevice(UpdateDeviceRequest) returns (SavedDevice) {
+    option (google.api.http) = {
+        patch: "/{id}"
+        body: "device"
+    };
+  }
+  rpc SaveDevice(SaveDeviceRequest) returns (SavedDevice) {
+    option (google.api.http) = {
+        put: "/"
+        body: "device"
+    };
+  }
+  rpc DeleteDevice(DeleteDeviceRequest) returns (DeleteDeviceResponse) {
+    option (google.api.http) = {
+        delete: "/{id}"
+    };
+  }
+
+  rpc HealthCheck(HealthCheckRequest) returns (HealthCheckResponse) {
+    option (google.api.http) = {
+        get: "/health"
+    };
+  }
+}

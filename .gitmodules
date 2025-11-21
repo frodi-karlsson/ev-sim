@@ -1,0 +1,6 @@
+[submodule "protobuf/vendor/googleapis"]
+	path = protobuf/vendor/googleapis
+	url = git@github.com:googleapis/googleapis.git
+[submodule "protobuf/vendor/protovalidate"]
+	path = protobuf/vendor/protovalidate
+	url = git@github.com:bufbuild/protovalidate.git
