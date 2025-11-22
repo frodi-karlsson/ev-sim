@@ -15,71 +15,98 @@ import {
   SaveDeviceRequest,
   SaveDeviceRequestSchema,
   UpdateDeviceRequest,
-  UpdateDeviceRequestSchema,
 } from "../proto/devices/v1/device_pb.js";
 import { DB } from "../db.model.js";
-import { Code, ConnectError, ServiceImpl } from "@connectrpc/connect";
-import { create, merge } from "@bufbuild/protobuf";
+import { Code, HandlerContext, ServiceImpl } from "@connectrpc/connect";
+import { create } from "@bufbuild/protobuf";
 import { createBetterValidator, Raw, toRaw } from "../util/rpc.js";
-import { createValidator } from "@bufbuild/protovalidate";
+import { reportConnect } from "../error.js";
+import { baseLogger, loggerFor } from "../log.js";
 
 export class DeviceServiceImpl implements ServiceImpl<typeof DeviceService> {
   private validator = createBetterValidator();
   constructor(private db: DB<Raw<Device>>) {}
 
-  async getDevice(request: GetDeviceRequest): Promise<SavedDevice> {
-    this.validator.assertValid(GetDeviceRequestSchema, request);
+  async getDevice(
+    request: GetDeviceRequest,
+    context: HandlerContext,
+  ): Promise<SavedDevice> {
+    this.validator.assertValid(GetDeviceRequestSchema, request, context);
     const dbDevice = await this.db.getById(request.id);
     if (!dbDevice) {
-      throw new ConnectError(
+      reportConnect(
         `Device with id ${request.id} not found`,
+        context,
         Code.NotFound,
       );
     }
     return create(SavedDeviceSchema, dbDevice);
   }
 
-  async saveDevice(request: SaveDeviceRequest): Promise<SavedDevice> {
-    this.validator.assertValid(SaveDeviceRequestSchema, request);
-    const {
-      device: { $typeName: _1, $unknown: _2, ...device },
-    } = request;
-    const dbDevice = await this.db.save(device);
+  async saveDevice(
+    request: SaveDeviceRequest,
+    context: HandlerContext,
+  ): Promise<SavedDevice> {
+    this.validator.assertValid(SaveDeviceRequestSchema, request, context);
+    const dbDevice = await this.db.save(toRaw(request.device));
     return create(SavedDeviceSchema, dbDevice);
   }
 
-  async updateDevice(request: UpdateDeviceRequest): Promise<SavedDevice> {
-    this.validator.assertValid(UpdateDeviceRequestSchema, request);
+  private deepMerge<T extends Record<any, any>, U extends Record<any, any>>(
+    a: T,
+    b: U,
+  ): T & U {
+    const result: T & U = { ...a } as T & U;
+    for (const key in b) {
+      if (
+        b[key] &&
+        typeof b[key] === "object" &&
+        !Array.isArray(b[key]) &&
+        key in a &&
+        typeof a[key] === "object" &&
+        !Array.isArray(a[key])
+      ) {
+        result[key] = this.deepMerge(
+          a[key] as Record<string, unknown>,
+          b[key] as Record<string, unknown>,
+        ) as any;
+      } else {
+        result[key] = b[key] as any;
+      }
+    }
+    return result;
+  }
+
+  async updateDevice(
+    request: UpdateDeviceRequest,
+    context: HandlerContext,
+  ): Promise<SavedDevice> {
     const { id, device } = request;
 
     const old = await this.db.getById(id);
     if (!old) {
-      throw new ConnectError(`Device with id ${id} not found`, Code.NotFound);
+      reportConnect(`Device with id ${id} not found`, context, Code.NotFound);
     }
 
-    const target = create(SavedDeviceSchema, old);
+    const merged = this.deepMerge(old, toRaw(device));
 
-    merge(
-      SavedDeviceSchema,
-      target,
-      create(SavedDeviceSchema, {
-        ...toRaw(device),
-        id,
-      }),
-    );
+    const targetSaved = create(SavedDeviceSchema, merged);
+    this.validator.assertValid(SavedDeviceSchema, targetSaved, context);
 
-    const saved = await this.db.update(id, target);
-    return create(SavedDeviceSchema, saved);
+    await this.db.update(id, targetSaved);
+    return targetSaved;
   }
 
   async deleteDevice(
     request: DeleteDeviceRequest,
+    context: HandlerContext,
   ): Promise<DeleteDeviceResponse> {
-    this.validator.assertValid(DeleteDeviceRequestSchema, request);
+    this.validator.assertValid(DeleteDeviceRequestSchema, request, context);
     const deleted = await this.db.delete(request.id);
     if (!deleted) {
-      throw new ConnectError(
+      reportConnect(
         `Device with id ${request.id} not found`,
+        context,
         Code.NotFound,
       );
     }
@@ -89,8 +116,10 @@ export class DeviceServiceImpl implements ServiceImpl<typeof DeviceService> {
 
   async healthCheck(
     _request: HealthCheckRequest,
+    context: HandlerContext,
   ): Promise<HealthCheckResponse> {
-    console.log("Health check OK");
+    baseLogger.debug("Health check OK");
+    loggerFor(context).debug("Health check");
     return create(HealthCheckResponseSchema);
   }
 }

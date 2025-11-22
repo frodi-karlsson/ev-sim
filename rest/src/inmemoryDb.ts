@@ -1,5 +1,6 @@
 import { DB, Saved, Unsaved } from "./db.model.js";
 import { AnyObject } from "./types.js";
+
 export class InMemoryDB<T extends AnyObject> implements DB<T> {
   private data: Saved<T>[] = [];
 

@@ -3,6 +3,7 @@ import assert from "node:assert";
 import { Axios, AxiosResponse } from "axios";
 import { Device, SavedDevice } from "../src/proto/devices/v1/device_pb.js";
 import { Raw } from "../src/util/rpc.js";
+import { mockDevice } from "../src/mocks.js";
 
 const BASE_URL = process.env.BASE_URL;
 assert(!!BASE_URL, "BASE_URL is not defined in environment variables");
@@ -58,6 +59,14 @@ describe("integration devices.v1.DeviceService", () => {
         device: {
           name: "Test Device",
           description: "I'm a test device",
+          charge: {
+            isCharging: false,
+            level: 75,
+          },
+          location: {
+            latitude: 37.7749,
+            longitude: -122.4194,
+          },
         },
       },
     );
@@ -94,14 +103,30 @@ describe("integration devices.v1.DeviceService", () => {
         device: {
           name: "Test Device",
           description: "I'm a test device",
+          location: {
+            latitude: 37.7749,
+            longitude: -122.4194,
+          },
+          charge: {
+            isCharging: false,
+            level: 75,
+          },
         },
       },
     );
 
     const savedDevice = putRes.data;
-    expect(savedDevice).toMatchObject({
+    expect(savedDevice).toMatchObject<Raw<Device>>({
       name: "Test Device",
       description: "I'm a test device",
+      location: {
+        latitude: 37.7749,
+        longitude: -122.4194,
+      },
+      charge: {
+        isCharging: false,
+        level: 75,
+      },
     });
 
     try {
@@ -124,13 +149,20 @@ describe("integration devices.v1.DeviceService", () => {
       const getRes = await callRpc<{ id: string }, SavedDevice>("GetDevice", {
         id: savedDevice.id,
       });
-      expect(getRes.statusText).toBe("OK");
       expect(getRes.status).toBe(200);
 
       const device = getRes.data;
       expect(device).toMatchObject<Raw<Device>>({
         name: "Updated Test Device",
         description: "I'm a test device",
+        location: {
+          latitude: 37.7749,
+          longitude: -122.4194,
+        },
+        charge: {
+          isCharging: false,
+          level: 75,
+        },
       });
     } finally {
       await callRpc<{ id: string }, {}>("DeleteDevice", { id: savedDevice.id });
@@ -144,6 +176,14 @@ describe("integration devices.v1.DeviceService", () => {
         device: {
           name: "Test Device",
           description: "I'm a test device",
+          charge: {
+            isCharging: false,
+            level: 75,
+          },
+          location: {
+            latitude: 37.7749,
+            longitude: -122.4194,
+          },
         },
       },
     );
@@ -167,64 +207,147 @@ describe("integration devices.v1.DeviceService", () => {
       {
         device: {
           name: "Test Device",
+          charge: {
+            isCharging: false,
+            level: 75,
+          },
+          location: {
+            latitude: 37.7749,
+            longitude: -122.4194,
+          },
         },
       },
     );
     expect(res.status).toBe(200);
-    expect(res.data).toStrictEqual({
+    expect(res.data).toStrictEqual<Raw<SavedDevice>>({
       id: expect.any(String),
       name: "Test Device",
+      charge: {
+        level: 75,
+        isCharging: false,
+      },
+      location: {
+        latitude: 37.7749,
+        longitude: -122.4194,
+      },
     });
   });
 
-  const invalidDevices: any[] = [
-    {
-      testName: "missing name",
-      description: "I'm a test device",
-    },
+  const invalidUpdateDeviceTests: {
+    testName: string;
+    device: any;
+  }[] = [
     {
       testName: "name wrong type",
-      name: 123,
-      description: "I'm a test device",
+      device: {
+        name: 123,
+        charge: {
+          isCharging: false,
+          level: 75,
+        },
+        location: {
+          latitude: 37.7749,
+          longitude: -122.4194,
+        },
+      },
     },
     {
       testName: "description wrong type",
-      name: "Test Device",
-      description: 456,
+      device: {
+        name: "Test Device",
+        description: 456,
+        charge: {
+          isCharging: false,
+          level: 75,
+        },
+        location: {
+          latitude: 37.7749,
+          longitude: -122.4194,
+        },
+      },
     },
     {
       testName: "too long name",
-      name: "T".repeat(300),
+      device: {
+        name: "T".repeat(300),
+        charge: {
+          isCharging: false,
+          level: 75,
+        },
+        location: {
+          latitude: 37.7749,
+          longitude: -122.4194,
+        },
+      },
     },
     {
       testName: "too long description",
-      name: "Test Device",
-      description: "D".repeat(1001),
+      device: {
+        name: "Test Device",
+        description: "D".repeat(1001),
+        charge: {
+          isCharging: false,
+          level: 75,
+        },
+        location: {
+          latitude: 37.7749,
+          longitude: -122.4194,
+        },
+      },
     },
   ];
 
-  test.each(invalidDevices)(
+  const invalidSaveDeviceTests: {
+    testName: string;
+    device: any;
+  }[] = [
+    {
+      testName: "missing name",
+      device: {
+        description: "I'm a test device",
+        charge: {
+          isCharging: false,
+          level: 75,
+        },
+        location: {
+          latitude: 37.7749,
+          longitude: -122.4194,
+        },
+      },
+    },
+    ...invalidUpdateDeviceTests,
+  ];
+
+  test.each(invalidSaveDeviceTests)(
     "should return 400 for SaveDevice with malformed device: $testName",
-    async (invalidDevice) => {
+    async ({ device }) => {
       const res = await callRpc<{ device: Raw<Device> }, SavedDevice>(
         "SaveDevice",
         {
-          device: invalidDevice,
+          device,
         },
       );
       expect(res.status).toBe(400);
     },
   );
 
-  test.each(invalidDevices)(
+  test.each(invalidUpdateDeviceTests)(
     "should return 400 for UpdateDevice with malformed device: $testName",
-    async (invalidDevice) => {
+    async ({ device }) => {
       const validDevice = await callRpc<{ device: Raw<Device> }, SavedDevice>(
         "SaveDevice",
         {
           device: {
             name: "Valid Device",
             description: "I'm valid",
+            charge: {
+              isCharging: false,
+              level: 75,
+            },
+            location: {
+              latitude: 37.7749,
+              longitude: -122.4194,
+            },
           },
         },
       );
@@ -234,13 +357,87 @@ describe("integration devices.v1.DeviceService", () => {
         SavedDevice
       >("UpdateDevice", {
         id: validDevice.data.id,
-        device: invalidDevice,
+        device,
       });
 
       await callRpc<{ id: string }, {}>("DeleteDevice", {
         id: validDevice.data.id,
       });
       expect(res.status).toBe(400);
+    },
+  );
+
+  const partialUpdateTests: {
+    testName: string;
+    original?: Partial<Raw<Device>>;
+    patch: any;
+  }[] = [
+    {
+      testName: "no name or description",
+      patch: {
+        charge: {
+          isCharging: false,
+          level: 75,
+        },
+        location: {
+          latitude: 37.7749,
+          longitude: -122.4194,
+        },
+      },
+    },
+    {
+      testName: "only name",
+      patch: {
+        name: "Partially Updated Device",
+      },
+    },
+    {
+      testName: "partial charge only",
+      patch: {
+        charge: {
+          level: 90,
+        },
+      },
+    },
+  ];
+
+  test.each(partialUpdateTests)(
+    "should return 200 for UpdateDevice partial update: $testName",
+    async ({ patch, original }) => {
+      const putRes = await callRpc<{ device: Raw<Device> }, SavedDevice>(
+        "SaveDevice",
+        {
+          device: mockDevice(original),
+        },
+      );
+      const savedDevice = putRes.data;
+
+      try {
+        expect(putRes.status).toBe(200);
+
+        const patchRes = await callRpc<
+          { id: string; device: Partial<Raw<Device>> },
+          SavedDevice
+        >("UpdateDevice", {
+          id: savedDevice.id,
+          device: patch,
+        });
+        expect(patchRes.status).toBe(200);
+
+        const getRes = await callRpc<{ id: string }, SavedDevice>("GetDevice", {
+          id: savedDevice.id,
+        });
+        expect(getRes.status).toBe(200);
+
+        const device = getRes.data;
+        for (const key in patch) {
+          expect((device as any)[key]).toMatchObject((patch as any)[key]);
+        }
+      } finally {
+        await callRpc<{ id: string }, {}>("DeleteDevice", {
+          id: savedDevice.id,
+        });
+      }
     },
   );
 

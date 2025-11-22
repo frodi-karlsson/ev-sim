@@ -12,7 +12,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file devices/v1/device.proto.
  */
 export const file_devices_v1_device: GenFile = /*@__PURE__*/
-  fileDesc("ChdkZXZpY2VzL3YxL2RldmljZS5wcm90bxIKZGV2aWNlcy52MSIeChBHZXREZXZpY2VSZXF1ZXN0EgoKAmlkGAEgASgJIkUKE1VwZGF0ZURldmljZVJlcXVlc3QSCgoCaWQYASABKAkSIgoGZGV2aWNlGAIgASgLMhIuZGV2aWNlcy52MS5EZXZpY2UiNwoRU2F2ZURldmljZVJlcXVlc3QSIgoGZGV2aWNlGAEgASgLMhIuZGV2aWNlcy52MS5EZXZpY2UiIQoTRGVsZXRlRGV2aWNlUmVxdWVzdBIKCgJpZBgBIAEoCSJUCgZEZXZpY2USFwoEbmFtZRgBIAEoCUIJukgGcgQQARhkEiEKC2Rlc2NyaXB0aW9uGAIgASgJQge6SARyAhhkSACIAQFCDgoMX2Rlc2NyaXB0aW9uIjwKC1NhdmVkRGV2aWNlEgoKAmlkGAEgASgJEgwKBG5hbWUYAiABKAkSEwoLZGVzY3JpcHRpb24YAyABKAkiFgoURGVsZXRlRGV2aWNlUmVzcG9uc2UiFAoSSGVhbHRoQ2hlY2tSZXF1ZXN0IhUKE0hlYWx0aENoZWNrUmVzcG9uc2Uy3wMKDURldmljZVNlcnZpY2USUQoJR2V0RGV2aWNlEhwuZGV2aWNlcy52MS5HZXREZXZpY2VSZXF1ZXN0GhcuZGV2aWNlcy52MS5TYXZlZERldmljZSINgtPkkwIHEgUve2lkfRJfCgxVcGRhdGVEZXZpY2USHy5kZXZpY2VzLnYxLlVwZGF0ZURldmljZVJlcXVlc3QaFy5kZXZpY2VzLnYxLlNhdmVkRGV2aWNlIhWC0+STAg86BmRldmljZTIFL3tpZH0SVwoKU2F2ZURldmljZRIdLmRldmljZXMudjEuU2F2ZURldmljZVJlcXVlc3QaFy5kZXZpY2VzLnYxLlNhdmVkRGV2aWNlIhGC0+STAgs6BmRldmljZRoBLxJgCgxEZWxldGVEZXZpY2USHy5kZXZpY2VzLnYxLkRlbGV0ZURldmljZVJlcXVlc3QaIC5kZXZpY2VzLnYxLkRlbGV0ZURldmljZVJlc3BvbnNlIg2C0+STAgcqBS97aWR9El8KC0hlYWx0aENoZWNrEh4uZGV2aWNlcy52MS5IZWFsdGhDaGVja1JlcXVlc3QaHy5kZXZpY2VzLnYxLkhlYWx0aENoZWNrUmVzcG9uc2UiD4LT5JMCCRIHL2hlYWx0aGIGcHJvdG8z", [file_google_api_annotations, file_buf_validate_validate]);
+  fileDesc("ChdkZXZpY2VzL3YxL2RldmljZS5wcm90bxIKZGV2aWNlcy52MSIeChBHZXREZXZpY2VSZXF1ZXN0EgoKAmlkGAEgASgJIkwKE1VwZGF0ZURldmljZVJlcXVlc3QSCgoCaWQYASABKAkSKQoGZGV2aWNlGAIgASgLMhkuZGV2aWNlcy52MS5QYXJ0aWFsRGV2aWNlIjcKEVNhdmVEZXZpY2VSZXF1ZXN0EiIKBmRldmljZRgBIAEoCzISLmRldmljZXMudjEuRGV2aWNlIiEKE0RlbGV0ZURldmljZVJlcXVlc3QSCgoCaWQYASABKAkiZAoLQ29vcmRpbmF0ZXMSKQoIbGF0aXR1ZGUYASABKAFCF7pIFBISGQAAAAAAgFZAKQAAAAAAgFbAEioKCWxvbmdpdHVkZRgCIAEoAUIXukgUEhIZAAAAAACAZkApAAAAAACAZsAiuAEKBkNoYXJnZRImCgVsZXZlbBgBIAEoAUIXukgUEhIZAAAAAAAAWUApAAAAAAAAAAASdgoLaXNfY2hhcmdpbmcYAiABKAhCXLpIWboBUwoTaXNfY2hhcmdpbmctaXNfYm9vbBIdaXNfY2hhcmdpbmcgbXVzdCBiZSBhIGJvb2xlYW4aHXRoaXMgPT0gdHJ1ZSB8fCB0aGlzID09IGZhbHNlyAEBSACIAQFCDgoMX2lzX2NoYXJnaW5nIrMBCgZEZXZpY2USFwoEbmFtZRgBIAEoCUIJukgGcgQQARhkEjEKCGxvY2F0aW9uGAIgASgLMhcuZGV2aWNlcy52MS5Db29yZGluYXRlc0IGukgDyAEBEioKBmNoYXJnZRgDIAEoCzISLmRldmljZXMudjEuQ2hhcmdlQga6SAPIAQESIQoLZGVzY3JpcHRpb24YBCABKAlCB7pIBHICGGRIAIgBAUIOCgxfZGVzY3JpcHRpb24i6gEKDVBhcnRpYWxEZXZpY2USHAoEbmFtZRgBIAEoCUIJukgGcgQQARhkSACIAQESNgoIbG9jYXRpb24YAiABKAsyFy5kZXZpY2VzLnYxLkNvb3JkaW5hdGVzQga6SAPIAQFIAYgBARIvCgZjaGFyZ2UYAyABKAsyEi5kZXZpY2VzLnYxLkNoYXJnZUIGukgDyAEBSAKIAQESIQoLZGVzY3JpcHRpb24YBCABKAlCB7pIBHICGGRIA4gBAUIHCgVfbmFtZUILCglfbG9jYXRpb25CCQoHX2NoYXJnZUIOCgxfZGVzY3JpcHRpb24ixAEKC1NhdmVkRGV2aWNlEgoKAmlkGAEgASgJEhcKBG5hbWUYAiABKAlCCbpIBnIEEAEYZBIxCghsb2NhdGlvbhgDIAEoCzIXLmRldmljZXMudjEuQ29vcmRpbmF0ZXNCBrpIA8gBARIqCgZjaGFyZ2UYBCABKAsyEi5kZXZpY2VzLnYxLkNoYXJnZUIGukgDyAEBEiEKC2Rlc2NyaXB0aW9uGAUgASgJQge6SARyAhhkSACIAQFCDgoMX2Rlc2NyaXB0aW9uIhYKFERlbGV0ZURldmljZVJlc3BvbnNlIhQKEkhlYWx0aENoZWNrUmVxdWVzdCIVChNIZWFsdGhDaGVja1Jlc3BvbnNlMt8DCg1EZXZpY2VTZXJ2aWNlElEKCUdldERldmljZRIcLmRldmljZXMudjEuR2V0RGV2aWNlUmVxdWVzdBoXLmRldmljZXMudjEuU2F2ZWREZXZpY2UiDYLT5JMCBxIFL3tpZH0SXwoMVXBkYXRlRGV2aWNlEh8uZGV2aWNlcy52MS5VcGRhdGVEZXZpY2VSZXF1ZXN0GhcuZGV2aWNlcy52MS5TYXZlZERldmljZSIVgtPkkwIPOgZkZXZpY2UyBS97aWR9ElcKClNhdmVEZXZpY2USHS5kZXZpY2VzLnYxLlNhdmVEZXZpY2VSZXF1ZXN0GhcuZGV2aWNlcy52MS5TYXZlZERldmljZSIRgtPkkwILOgZkZXZpY2UaAS8SYAoMRGVsZXRlRGV2aWNlEh8uZGV2aWNlcy52MS5EZWxldGVEZXZpY2VSZXF1ZXN0GiAuZGV2aWNlcy52MS5EZWxldGVEZXZpY2VSZXNwb25zZSINgtPkkwIHKgUve2lkfRJfCgtIZWFsdGhDaGVjaxIeLmRldmljZXMudjEuSGVhbHRoQ2hlY2tSZXF1ZXN0Gh8uZGV2aWNlcy52MS5IZWFsdGhDaGVja1Jlc3BvbnNlIg+C0+STAgkSBy9oZWFsdGhiBnByb3RvMw", [file_google_api_annotations, file_buf_validate_validate]);
 
 /**
  * @generated from message devices.v1.GetDeviceRequest
@@ -41,9 +41,9 @@ export type UpdateDeviceRequest = Message<"devices.v1.UpdateDeviceRequest"> & {
   id: string;
 
   /**
-   * @generated from field: devices.v1.Device device = 2;
+   * @generated from field: devices.v1.PartialDevice device = 2;
    */
-  device?: Device;
+  device?: PartialDevice;
 };
 
 /**
@@ -88,6 +88,50 @@ export const DeleteDeviceRequestSchema: GenMessage<DeleteDeviceRequest> = /*@__P
   messageDesc(file_devices_v1_device, 3);
 
 /**
+ * @generated from message devices.v1.Coordinates
+ */
+export type Coordinates = Message<"devices.v1.Coordinates"> & {
+  /**
+   * @generated from field: double latitude = 1;
+   */
+  latitude: number;
+
+  /**
+   * @generated from field: double longitude = 2;
+   */
+  longitude: number;
+};
+
+/**
+ * Describes the message devices.v1.Coordinates.
+ * Use `create(CoordinatesSchema)` to create a new message.
+ */
+export const CoordinatesSchema: GenMessage<Coordinates> = /*@__PURE__*/
+  messageDesc(file_devices_v1_device, 4);
+
+/**
+ * @generated from message devices.v1.Charge
+ */
+export type Charge = Message<"devices.v1.Charge"> & {
+  /**
+   * @generated from field: double level = 1;
+   */
+  level: number;
+
+  /**
+   * @generated from field: optional bool is_charging = 2;
+   */
+  isCharging?: boolean;
+};
+
+/**
+ * Describes the message devices.v1.Charge.
+ * Use `create(ChargeSchema)` to create a new message.
+ */
+export const ChargeSchema: GenMessage<Charge> = /*@__PURE__*/
+  messageDesc(file_devices_v1_device, 5);
+
+/**
  * @generated from message devices.v1.Device
  */
 export type Device = Message<"devices.v1.Device"> & {
@@ -97,7 +141,17 @@ export type Device = Message<"devices.v1.Device"> & {
   name: string;
 
   /**
-   * @generated from field: optional string description = 2;
+   * @generated from field: devices.v1.Coordinates location = 2;
+   */
+  location?: Coordinates;
+
+  /**
+   * @generated from field: devices.v1.Charge charge = 3;
+   */
+  charge?: Charge;
+
+  /**
+   * @generated from field: optional string description = 4;
    */
   description?: string;
 };
@@ -107,7 +161,39 @@ export type Device = Message<"devices.v1.Device"> & {
  * Use `create(DeviceSchema)` to create a new message.
  */
 export const DeviceSchema: GenMessage<Device> = /*@__PURE__*/
-  messageDesc(file_devices_v1_device, 4);
+  messageDesc(file_devices_v1_device, 6);
+
+/**
+ * @generated from message devices.v1.PartialDevice
+ */
+export type PartialDevice = Message<"devices.v1.PartialDevice"> & {
+  /**
+   * @generated from field: optional string name = 1;
+   */
+  name?: string;
+
+  /**
+   * @generated from field: optional devices.v1.Coordinates location = 2;
+   */
+  location?: Coordinates;
+
+  /**
+   * @generated from field: optional devices.v1.Charge charge = 3;
+   */
+  charge?: Charge;
+
+  /**
+   * @generated from field: optional string description = 4;
+   */
+  description?: string;
+};
+
+/**
+ * Describes the message devices.v1.PartialDevice.
+ * Use `create(PartialDeviceSchema)` to create a new message.
+ */
+export const PartialDeviceSchema: GenMessage<PartialDevice> = /*@__PURE__*/
+  messageDesc(file_devices_v1_device, 7);
 
 /**
  * @generated from message devices.v1.SavedDevice
@@ -124,9 +210,19 @@ export type SavedDevice = Message<"devices.v1.SavedDevice"> & {
   name: string;
 
   /**
-   * @generated from field: string description = 3;
+   * @generated from field: devices.v1.Coordinates location = 3;
    */
-  description: string;
+  location?: Coordinates;
+
+  /**
+   * @generated from field: devices.v1.Charge charge = 4;
+   */
+  charge?: Charge;
+
+  /**
+   * @generated from field: optional string description = 5;
+   */
+  description?: string;
 };
 
 /**
@@ -134,7 +230,7 @@ export type SavedDevice = Message<"devices.v1.SavedDevice"> & {
  * Use `create(SavedDeviceSchema)` to create a new message.
  */
 export const SavedDeviceSchema: GenMessage<SavedDevice> = /*@__PURE__*/
-  messageDesc(file_devices_v1_device, 5);
+  messageDesc(file_devices_v1_device, 8);
 
 /**
  * @generated from message devices.v1.DeleteDeviceResponse
@@ -147,7 +243,7 @@ export type DeleteDeviceResponse = Message<"devices.v1.DeleteDeviceResponse"> & 
  * Use `create(DeleteDeviceResponseSchema)` to create a new message.
  */
 export const DeleteDeviceResponseSchema: GenMessage<DeleteDeviceResponse> = /*@__PURE__*/
-  messageDesc(file_devices_v1_device, 6);
+  messageDesc(file_devices_v1_device, 9);
 
 /**
  * @generated from message devices.v1.HealthCheckRequest
@@ -160,7 +256,7 @@ export type HealthCheckRequest = Message<"devices.v1.HealthCheckRequest"> & {
  * Use `create(HealthCheckRequestSchema)` to create a new message.
  */
 export const HealthCheckRequestSchema: GenMessage<HealthCheckRequest> = /*@__PURE__*/
-  messageDesc(file_devices_v1_device, 7);
+  messageDesc(file_devices_v1_device, 10);
 
 /**
  * @generated from message devices.v1.HealthCheckResponse
@@ -173,7 +269,7 @@ export type HealthCheckResponse = Message<"devices.v1.HealthCheckResponse"> & {
  * Use `create(HealthCheckResponseSchema)` to create a new message.
  */
 export const HealthCheckResponseSchema: GenMessage<HealthCheckResponse> = /*@__PURE__*/
-  messageDesc(file_devices_v1_device, 8);
+  messageDesc(file_devices_v1_device, 11);
 
 /**
  * @generated from service devices.v1.DeviceService
