@@ -18,6 +18,10 @@ import {
   WatchDeviceRequestSchema,
   WatchDeviceResponse,
   WatchDeviceResponseSchema,
+  WatchDevicesRequest,
+  WatchDevicesRequestSchema,
+  WatchDevicesResponse,
+  WatchDevicesResponseSchema,
 } from "../proto/devices/v1/device_pb.js";
 import {
   Code,
@@ -76,6 +80,32 @@ export class DeviceServiceImpl implements ServiceImpl<typeof DeviceService> {
         if (err instanceof ConnectError) throw err;
         reportConnect(
           `Error watching device with id ${request.id}: ${(err as Error).message}`,
+          context,
+          Code.Internal,
+        );
+      }
+
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+    }
+  }
+
+  async *watchDevices(
+    request: WatchDevicesRequest,
+    context: HandlerContext,
+  ): AsyncIterable<WatchDevicesResponse> {
+    this.validator.assertValid(WatchDevicesRequestSchema, request, context);
+
+    while (!context.signal.aborted) {
+      try {
+        const devices = await this.store.getAll();
+
+        yield create(WatchDevicesResponseSchema, {
+          devices: devices.map((d) => create(SavedDeviceSchema, d)),
+        });
+      } catch (err) {
+        if (err instanceof ConnectError) throw err;
+        reportConnect(
+          `Error watching devices: ${(err as Error).message}`,
           context,
           Code.Internal,
         );

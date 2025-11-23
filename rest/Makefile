@@ -1,4 +1,4 @@
-.PHONY: help proto dev deps
+.PHONY: help proto dev deps test
 
 help: ## Show this help message
 	@echo "Available targets:"
@@ -18,3 +18,8 @@ deps: ## Install dependencies
 	@echo "Installing dependencies..."
 	@pnpm install
 	@echo "✅ Dependencies installed."
+
+test: ## Run tests
+	@echo "Running tests..."
+	@pnpm test
+	@echo "✅ Tests completed."

@@ -1,0 +1,74 @@
+name: CI
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+    branches: ["main"]
+
+jobs:
+  test-engine:
+    name: Test Engine (Go)
+    runs-on: ubuntu-latest
+    services:
+      docker:
+        image: docker:dind
+        options: --privileged
+        ports:
+          - 2375:2375
+    env:
+      DOCKER_HOST: tcp://localhost:2375
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: "1.25"
+          cache-dependency-path: engine/go.sum
+
+      - name: Run Engine Tests
+        working-directory: engine
+        run: make test
+
+  test-api:
+    name: Test API (Node)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v3
+        with:
+          version: 10.18.1
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Install Buf
+        uses: bufbuild/buf-setup-action@v1.28.1
+
+      - name: Install Dependencies
+        working-directory: rest
+        run: pnpm install
+
+      - name: Run Checks & Tests
+        working-directory: rest
+        run: pnpm run check
+        env:
+          NODE_ENV: test
+
+  build-images:
+    name: Build Docker Images
+    runs-on: ubuntu-latest
+    needs: [test-engine, test-api]
+    strategy:
+      matrix:
+        service: [rest, http, engine]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build ${{ matrix.service }}
+        run: make build-${{ matrix.service }}

@@ -3,8 +3,6 @@ package main
 import (
 	"context"
 	"encoding/json"
-	devicesv1 "ev-sim-http/internal/gen/devices/v1"
-	devicesv1connect "ev-sim-http/internal/gen/devices/v1/devicesv1connect"
 	"fmt"
 	"html/template"
 	"log"
@@ -12,6 +10,9 @@ import (
 	"os"
 	"path/filepath"
 	"strconv"
+
+	devicesv1 "ev-sim-http/internal/gen/devices/v1"
+	devicesv1connect "ev-sim-http/internal/gen/devices/v1/devicesv1connect"
 
 	"connectrpc.com/connect"
 )
@@ -47,6 +48,32 @@ func main() {
 		}
 
 		render(w, "index.html", data)
+	})
+
+	http.HandleFunc("/map/live", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/event-stream")
+		w.Header().Set("Cache-Control", "no-cache")
+		w.Header().Set("Connection", "keep-alive")
+
+		stream, err := deviceClient.WatchDevices(r.Context(), connect.NewRequest(&devicesv1.WatchDevicesRequest{}))
+		if err != nil {
+			fmt.Fprintf(w, ": error connecting to map stream: %v\n\n", err)
+			return
+		}
+
+		for stream.Receive() {
+			msg := stream.Msg()
+
+			jsonData, err := json.Marshal(msg.Devices)
+			if err != nil {
+				continue
+			}
+
+			fmt.Fprintf(w, "data: %s\n\n", jsonData)
+			if f, ok := w.(http.Flusher); ok {
+				f.Flush()
+			}
+		}
 	})
 
 	http.HandleFunc("/device/live", func(w http.ResponseWriter, r *http.Request) {

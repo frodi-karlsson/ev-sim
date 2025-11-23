@@ -1,9 +1,31 @@
 # **EV Simulator**
 
-A microservices-based Electric Vehicle simulation platform running on Kubernetes. This platform simulates battery usage, charging logic, and smart-grid load balancing using geospatial data.
+A microservices-based Electric Vehicle simulation platform running on Kubernetes.
+
+> **Note:** A weekend project built to practice **gRPC streaming**, the **LGTM Stack** (Loki, Grafana, Prometheus), **Kubernetes**, and **PostGIS**. Intentionally over-engineered.
+
+---
+
+![UI Demo](readme-media/ui.gif)
+
+## **Functionality**
+
+### **Frontend (Go HTTP)**
+* **Visualization:** Renders a graph of devices surrounding a user-selected coordinate.
+* **Management:** Allows adding, editing, and connecting devices.
+* **Streaming:** Bridges gRPC streams to **SSE** for live charge/status updates.
+
+### **Simulation Engine (Go)**
+Background worker managing the charging logic:
+* **Cut-off:** Charging stops automatically at **100%**.
+* **Drain:** Idle devices lose **1%** battery per tick.
+* **Load Balancing:** Devices under **20%** attempt to charge. Access is denied if the local grid cell (1km radius) has **> 5 active chargers**.
+
+---
 
 ## **Architecture**
 
+```mermaid
 flowchart TB
     User((Browser)) 
     
@@ -21,16 +43,18 @@ flowchart TB
             DB[(Postgres<br/>PostGIS)]
         end
 
-        subgraph Monitoring [Observability Namespace]
-            Promtail
-            Loki[(Loki)]
+        subgraph Obs [Observability Namespace]
+            direction TB
             Grafana
+            Loki
+            Prometheus
+            Promtail([Promtail<br/>DaemonSet])
         end
     end
 
     %% Real-time User Flow (SSE + HTTP)
     User <-->|HTTP/SSE| Web
-    Web <-->|ConnectRPC<br/>(Unary + Stream)| NodeAPI
+    Web <-->|"ConnectRPC<br/>(Unary + Stream)"| NodeAPI
     
     %% Operational Access
     User -.->|Port Forward<br/>localhost:3000| Grafana
@@ -40,10 +64,16 @@ flowchart TB
     Engine -->|Tick/Update| DB
     Migrator -->|Schema Updates| DB
     
-    %% Observability Pipeline
-    Web & NodeAPI & Engine -.->|Stdout/JSON| Promtail
-    Promtail -->|Push| Loki
+    %% Metrics Pipeline (Prometheus Scrapes Services)
+    Prometheus -->|Scrape Metrics| Web & NodeAPI & Engine
+
+    %% Logging Pipeline (Promtail tails containers)
+    Web & NodeAPI & Engine -.->|Stdout| Promtail
+    Promtail -->|Push Logs| Loki
+    
+    %% Visualization
     Grafana -->|LogQL| Loki
+    Grafana -->|PromQL| Prometheus
 
     %% Styling
     classDef go fill:#00add8,stroke:#333,color:white;
@@ -54,132 +84,105 @@ flowchart TB
     
     class Web go;
     class NodeAPI node;
-    class DB,Loki db;
+    class DB,Loki,Prometheus db;
     class Promtail,Grafana obs;
     class Engine sim;
+```
 
 ## **Domains & Services**
 
-### **1\. HTTP Service (/src/http)**
+### **1. HTTP Service (`/http`)**
+* **Language:** Go 1.25
+* **Role:** Backend-for-Frontend (BFF) & Charting.
+* **Security:** No DB access. Communicates via ConnectRPC.
 
-* **Language:** Go 1.25  
-* **Role:** Backend-for-Frontend (BFF).  
-* **Features:**  
-  * Renders HTML templates.  
-  * **Server-Sent Events (SSE):** Bridges gRPC streams to the browser for real-time updates.  
-  * Handles form submissions.  
-* **Security:** No direct database access. Talks only to the REST API via ConnectRPC.
+### **2. Core API Service (`/rest`)**
+* **Language:** Node.js (>=24) / TypeScript
+* **Role:** Domain logic and persistence.
+* **Transport:** ConnectRPC (Unary + Server Streaming).
+* **Database:** Postgres 16 + PostGIS.
 
-### **2\. Core API Service (/src/rest)**
+### **3. Simulation Engine (`/engine`)**
+* **Language:** Go 1.25
+* **Role:** Simulation ticker.
+* **Logic:** Handles battery decay and `ST_SnapToGrid` spatial capacity checks.
+* **Testing:** Integration tests via **Testcontainers**.
 
-* **Language:** Node.js (\>=24) / TypeScript  
-* **Role:** Core domain logic and database persistence.  
-* **Transport:** ConnectRPC (gRPC-compatible). Supports Unary and **Server Streaming** RPCs.  
-* **Database:** Postgres 16 with PostGIS extension.
+## **Streaming Data Flow**
+1.  **Engine** writes new charge state to DB.
+2.  **Browser** opens EventSource to Go HTTP.
+3.  **Go HTTP** opens gRPC Stream to Node API.
+4.  **Node API** streams DB updates to Go.
+5.  **Go HTTP** pushes updates to Browser via SSE.
 
-### **3\. Simulation Engine (/src/engine)**
+---
 
-* **Language:** Go 1.25  
-* **Role:** Background worker that runs the "Game Loop."  
-* **Logic:**  
-  * **Decay:** Drains battery from idle vehicles (1% / tick).  
-  * **Smart Grid:** Uses PostGIS (ST\_SnapToGrid) to group vehicles into 1km buckets.  
-  * **Load Balancing:** Only allows charging if the local grid cell has capacity (\< 5 active chargers).  
-* **Testing:** High-fidelity integration tests using **Testcontainers**.
+## **Observability (LGTM Stack)**
 
-## **Real-Time Streaming**
+Uses the **`loki-stack`** Helm chart to deploy a self-hosted telemetry suite.
 
-The platform supports live updates without page reloads:
+![Observability Dashboard](readme-media/observability.png)
 
-1. **Engine** updates the DB state (Charge %).  
-2. **Browser** opens an EventSource connection to Go HTTP Service.  
-3. **Go HTTP** opens a gRPC Stream to Node Core API.  
-4. **Node API** streams DB updates back to Go.  
-5. **Go HTTP** pushes updates to Browser via SSE.
+**Management via `Makefile.monitoring`:**
+
+| Target | Description |
+| :--- | :--- |
+| `make -f Makefile.monitoring deploy` | Install `grafana/loki-stack` (Loki, Prom, Grafana) |
+| `make -f Makefile.monitoring port-forward` | Access Grafana (`localhost:3000`) |
+| `make -f Makefile.monitoring password` | Retrieve Grafana admin password |
+| `make -f Makefile.monitoring delete` | Uninstall Stack |
+
+---
 
 ## **Development Workflow**
 
-### **1\. Build**
-
-Build Docker images locally (minikube) or for registry.
-
-make build-rest  
-make build-http  
+### **1. Build**
+```bash
+make build-rest
+make build-http
 make build-engine
+```
 
-### **2\. Deploy**
-
-Deploys the Kustomize overlay to the current context.
-
+### **2. Deploy**
+Applies Kustomize overlay, migration jobs, and network policies.
+```bash
 make deploy-dev
+```
 
-* **Migrations:** Runs automatically via a Kubernetes Job (migration-job) before the app rolls out.  
-* **Network Policy:** Enforces default-deny on Postgres. Only rest and engine pods can connect.
-
-### **3\. Access**
-
-Tunnel into the cluster to access services.
-
-\# Access the Go Web UI (http://localhost:30080)  
+### **3. Access**
+```bash
+# Go Web UI (http://localhost:30080)
 make port-forward-http
+```
 
-\# Access the Node API directly (http://localhost:8001)  
-make port-forward-rest
-
-### **4\. Logs & Debugging**
-
-Stream logs from the active environment.
-
-\# Stream all logs  
+### **4. Logs**
+```bash
+# Stream all logs
 make logs ENV=dev
 
-\# Stream specific service  
-kubectl logs \-f \-l app=engine \-n ev-sim-dev
+# Stream specific service
+kubectl logs -f -l app=engine -n ev-sim-dev
+```
 
-### **Main Makefile Reference**
+### **5. Protobuf & ConnectRPC**
+Source: `/proto/device.proto`.
+```bash
+# Regenerate code
+cd http && make proto
+cd rest && pnpm proto
+```
+
+### **Makefiles**
+Most useful operations are standardized across the project via Makefiles.
+
+* **Root Makefile:** Handles high-level K8s operations (deploy, delete, status).
+* **Module Makefiles:** Each service (`/http`, `/engine`, `/rest`) contains a dedicated Makefile for component-level tasks like `make deps`, `make test`, or `make help`.
+
+**Root Makefile Reference:**
 
 | Target | Description |
-| :---- | :---- |
-| build-rest | Build Node.js API image |
-| build-http | Build Go Web server image |
-| build-engine | Build Go Simulation Engine image |
-| deploy-dev | Apply Kustomize overlay to ev-sim-dev |
-| delete-dev | Delete namespace and resources |
-| restart-dev | Rollout restart deployments |
-| status | Show Pod/Service status |
-
-### **Engine Makefile Reference (src/engine)**
-
-| Target | Description |
-| :---- | :---- |
-| make test | Run integration tests using Testcontainers |
-| make deps | Download Go modules |
-| make dev | Run locally (requires local Postgres) |
-
-## **Protobuf & ConnectRPC**
-
-All inter-service communication is defined in device.proto.
-
-* **Source:** src/proto  
-* **Transport:** ConnectRPC (HTTP/2).  
-* **Streaming:** Uses Server Streaming for WatchDevice.
-
-**Regenerate code after proto changes:**
-
-\# Inside /http  
-make proto
-
-\# Inside /rest  
-pnpm proto
-
-## **Observability (PLG Stack)**
-
-We use the PLG stack (Promtail, Loki, Grafana) for self-hosted, in-cluster logging.
-
-**Management** via **Makefile.monitoring:**
-
-| Target | Description |  |
-| :---- | :---- | :---- |
-|  | make \-f Makefile.monitoring deploy | Install Loki, Promtail, Grafana via Helm |
-| make \-f Makefile.monitoring port-forward | Access Grafana at localhost:3000 |  |
-| \`make \-f |  |  |
+| :--- | :--- |
+| `deploy-dev` | Apply Kustomize overlay |
+| `delete-dev` | Delete resources |
+| `restart-dev` | Rollout restart |
+| `status` | Show Pod/Service status |

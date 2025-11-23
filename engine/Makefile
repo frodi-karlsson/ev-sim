@@ -1,4 +1,4 @@
-.PHONY: help dev deps
+.PHONY: help dev deps test
 
 help: ## Show this help message
 	@echo "Available targets:"
@@ -17,3 +17,8 @@ deps: ## Install dependencies
 	@echo "Installing dependencies..."
 	@go mod tidy
 	@echo "✅ Dependencies installed."
+
+test: ## Run tests
+	@echo "Running tests..."
+	@go test ./... -v -race
+	@echo "✅ Tests completed."

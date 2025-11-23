@@ -4,26 +4,33 @@ help: ## Show this help message
 	@echo "Available targets:"
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-20s %s\n", $$1, $$2}'
 
-deploy: ## Deploy PLG Stack (Promtail, Loki, Grafana)
-	@echo "Deploying PLG Stack..."
+deploy: ## Deploy LGTM Stack (Prometheus, Loki, Grafana, Promtail)
+	@echo "Deploying LGTM Stack..."
 	@helm repo add grafana https://grafana.github.io/helm-charts
 	@helm repo update
 	@kubectl create namespace monitoring --dry-run=client -o yaml | kubectl apply -f -
 	@helm upgrade --install loki grafana/loki-stack \
 		--namespace monitoring \
+		--create-namespace \
+		--cleanup-on-fail \
 		--set grafana.enabled=true \
 		--set promtail.enabled=true \
 		--set loki.persistence.enabled=true \
-		--set loki.persistence.size=10Gi
+		--set loki.persistence.size=10Gi \
+		--set prometheus.enabled=true \
+		--set prometheus.alertmanager.enabled=false \
+		--set prometheus.server.persistentVolume.enabled=false
 	@echo "✅ Monitoring deployed! Run 'make -f Makefile.monitoring port-forward' to access."
+	@echo "Remember to get the Grafana admin password with 'make -f Makefile.monitoring password'."
+	@echo "Prometheus URL to use as data source: http://loki-prometheus-server.monitoring.svc.cluster.local"
 
-stop: ## Stop PLG Stack pods (Keeps log data)
-	@echo "Stopping PLG Stack..."
+stop: ## Stop LGTM Stack pods (Keeps log data)
+	@echo "Stopping LGTM Stack..."
 	@helm uninstall loki --namespace monitoring 2>/dev/null || true
 	@echo "🛑 Monitoring stopped."
 
-delete: ## Delete monitoring namespace and ALL LOG DATA
-	@echo "💥 Destroying monitoring namespace and ALL LOG DATA..."
+delete: ## Delete monitoring namespace and ALL DATA
+	@echo "💥 Destroying monitoring namespace and ALL DATA..."
 	@kubectl delete namespace monitoring --ignore-not-found
 	@echo "💀 Monitoring data wiped."
 

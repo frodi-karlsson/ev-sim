@@ -38,6 +38,9 @@ const (
 	// DeviceServiceWatchDeviceProcedure is the fully-qualified name of the DeviceService's WatchDevice
 	// RPC.
 	DeviceServiceWatchDeviceProcedure = "/devices.v1.DeviceService/WatchDevice"
+	// DeviceServiceWatchDevicesProcedure is the fully-qualified name of the DeviceService's
+	// WatchDevices RPC.
+	DeviceServiceWatchDevicesProcedure = "/devices.v1.DeviceService/WatchDevices"
 	// DeviceServiceUpdateDeviceProcedure is the fully-qualified name of the DeviceService's
 	// UpdateDevice RPC.
 	DeviceServiceUpdateDeviceProcedure = "/devices.v1.DeviceService/UpdateDevice"
@@ -57,6 +60,7 @@ var (
 	deviceServiceServiceDescriptor            = v1.File_devices_v1_device_proto.Services().ByName("DeviceService")
 	deviceServiceGetDeviceMethodDescriptor    = deviceServiceServiceDescriptor.Methods().ByName("GetDevice")
 	deviceServiceWatchDeviceMethodDescriptor  = deviceServiceServiceDescriptor.Methods().ByName("WatchDevice")
+	deviceServiceWatchDevicesMethodDescriptor = deviceServiceServiceDescriptor.Methods().ByName("WatchDevices")
 	deviceServiceUpdateDeviceMethodDescriptor = deviceServiceServiceDescriptor.Methods().ByName("UpdateDevice")
 	deviceServiceSaveDeviceMethodDescriptor   = deviceServiceServiceDescriptor.Methods().ByName("SaveDevice")
 	deviceServiceDeleteDeviceMethodDescriptor = deviceServiceServiceDescriptor.Methods().ByName("DeleteDevice")
@@ -67,6 +71,7 @@ var (
 type DeviceServiceClient interface {
 	GetDevice(context.Context, *connect.Request[v1.GetDeviceRequest]) (*connect.Response[v1.SavedDevice], error)
 	WatchDevice(context.Context, *connect.Request[v1.WatchDeviceRequest]) (*connect.ServerStreamForClient[v1.WatchDeviceResponse], error)
+	WatchDevices(context.Context, *connect.Request[v1.WatchDevicesRequest]) (*connect.ServerStreamForClient[v1.WatchDevicesResponse], error)
 	UpdateDevice(context.Context, *connect.Request[v1.UpdateDeviceRequest]) (*connect.Response[v1.SavedDevice], error)
 	SaveDevice(context.Context, *connect.Request[v1.SaveDeviceRequest]) (*connect.Response[v1.SavedDevice], error)
 	DeleteDevice(context.Context, *connect.Request[v1.DeleteDeviceRequest]) (*connect.Response[v1.DeleteDeviceResponse], error)
@@ -93,6 +98,12 @@ func NewDeviceServiceClient(httpClient connect.HTTPClient, baseURL string, opts 
 			httpClient,
 			baseURL+DeviceServiceWatchDeviceProcedure,
 			connect.WithSchema(deviceServiceWatchDeviceMethodDescriptor),
+			connect.WithClientOptions(opts...),
+		),
+		watchDevices: connect.NewClient[v1.WatchDevicesRequest, v1.WatchDevicesResponse](
+			httpClient,
+			baseURL+DeviceServiceWatchDevicesProcedure,
+			connect.WithSchema(deviceServiceWatchDevicesMethodDescriptor),
 			connect.WithClientOptions(opts...),
 		),
 		updateDevice: connect.NewClient[v1.UpdateDeviceRequest, v1.SavedDevice](
@@ -126,6 +137,7 @@ func NewDeviceServiceClient(httpClient connect.HTTPClient, baseURL string, opts 
 type deviceServiceClient struct {
 	getDevice    *connect.Client[v1.GetDeviceRequest, v1.SavedDevice]
 	watchDevice  *connect.Client[v1.WatchDeviceRequest, v1.WatchDeviceResponse]
+	watchDevices *connect.Client[v1.WatchDevicesRequest, v1.WatchDevicesResponse]
 	updateDevice *connect.Client[v1.UpdateDeviceRequest, v1.SavedDevice]
 	saveDevice   *connect.Client[v1.SaveDeviceRequest, v1.SavedDevice]
 	deleteDevice *connect.Client[v1.DeleteDeviceRequest, v1.DeleteDeviceResponse]
@@ -140,6 +152,11 @@ func (c *deviceServiceClient) GetDevice(ctx context.Context, req *connect.Reques
 // WatchDevice calls devices.v1.DeviceService.WatchDevice.
 func (c *deviceServiceClient) WatchDevice(ctx context.Context, req *connect.Request[v1.WatchDeviceRequest]) (*connect.ServerStreamForClient[v1.WatchDeviceResponse], error) {
 	return c.watchDevice.CallServerStream(ctx, req)
+}
+
+// WatchDevices calls devices.v1.DeviceService.WatchDevices.
+func (c *deviceServiceClient) WatchDevices(ctx context.Context, req *connect.Request[v1.WatchDevicesRequest]) (*connect.ServerStreamForClient[v1.WatchDevicesResponse], error) {
+	return c.watchDevices.CallServerStream(ctx, req)
 }
 
 // UpdateDevice calls devices.v1.DeviceService.UpdateDevice.
@@ -166,6 +183,7 @@ func (c *deviceServiceClient) HealthCheck(ctx context.Context, req *connect.Requ
 type DeviceServiceHandler interface {
 	GetDevice(context.Context, *connect.Request[v1.GetDeviceRequest]) (*connect.Response[v1.SavedDevice], error)
 	WatchDevice(context.Context, *connect.Request[v1.WatchDeviceRequest], *connect.ServerStream[v1.WatchDeviceResponse]) error
+	WatchDevices(context.Context, *connect.Request[v1.WatchDevicesRequest], *connect.ServerStream[v1.WatchDevicesResponse]) error
 	UpdateDevice(context.Context, *connect.Request[v1.UpdateDeviceRequest]) (*connect.Response[v1.SavedDevice], error)
 	SaveDevice(context.Context, *connect.Request[v1.SaveDeviceRequest]) (*connect.Response[v1.SavedDevice], error)
 	DeleteDevice(context.Context, *connect.Request[v1.DeleteDeviceRequest]) (*connect.Response[v1.DeleteDeviceResponse], error)
@@ -188,6 +206,12 @@ func NewDeviceServiceHandler(svc DeviceServiceHandler, opts ...connect.HandlerOp
 		DeviceServiceWatchDeviceProcedure,
 		svc.WatchDevice,
 		connect.WithSchema(deviceServiceWatchDeviceMethodDescriptor),
+		connect.WithHandlerOptions(opts...),
+	)
+	deviceServiceWatchDevicesHandler := connect.NewServerStreamHandler(
+		DeviceServiceWatchDevicesProcedure,
+		svc.WatchDevices,
+		connect.WithSchema(deviceServiceWatchDevicesMethodDescriptor),
 		connect.WithHandlerOptions(opts...),
 	)
 	deviceServiceUpdateDeviceHandler := connect.NewUnaryHandler(
@@ -220,6 +244,8 @@ func NewDeviceServiceHandler(svc DeviceServiceHandler, opts ...connect.HandlerOp
 			deviceServiceGetDeviceHandler.ServeHTTP(w, r)
 		case DeviceServiceWatchDeviceProcedure:
 			deviceServiceWatchDeviceHandler.ServeHTTP(w, r)
+		case DeviceServiceWatchDevicesProcedure:
+			deviceServiceWatchDevicesHandler.ServeHTTP(w, r)
 		case DeviceServiceUpdateDeviceProcedure:
 			deviceServiceUpdateDeviceHandler.ServeHTTP(w, r)
 		case DeviceServiceSaveDeviceProcedure:
@@ -243,6 +269,10 @@ func (UnimplementedDeviceServiceHandler) GetDevice(context.Context, *connect.Req
 
 func (UnimplementedDeviceServiceHandler) WatchDevice(context.Context, *connect.Request[v1.WatchDeviceRequest], *connect.ServerStream[v1.WatchDeviceResponse]) error {
 	return connect.NewError(connect.CodeUnimplemented, errors.New("devices.v1.DeviceService.WatchDevice is not implemented"))
+}
+
+func (UnimplementedDeviceServiceHandler) WatchDevices(context.Context, *connect.Request[v1.WatchDevicesRequest], *connect.ServerStream[v1.WatchDevicesResponse]) error {
+	return connect.NewError(connect.CodeUnimplemented, errors.New("devices.v1.DeviceService.WatchDevices is not implemented"))
 }
 
 func (UnimplementedDeviceServiceHandler) UpdateDevice(context.Context, *connect.Request[v1.UpdateDeviceRequest]) (*connect.Response[v1.SavedDevice], error) {

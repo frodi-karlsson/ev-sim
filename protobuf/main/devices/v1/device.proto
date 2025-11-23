@@ -17,6 +17,9 @@ message WatchDeviceRequest {
   ];
 }
 
+message WatchDevicesRequest {
+}
+
 message UpdateDeviceRequest {
   string id = 1 [
       (buf.validate.field).string.uuid = true
@@ -133,6 +136,10 @@ message WatchDeviceResponse {
   SavedDevice device = 1;
 }
 
+message WatchDevicesResponse {
+  repeated SavedDevice devices = 1;
+}
+
 message DeleteDeviceResponse {
 }
 
@@ -151,6 +158,11 @@ service DeviceService {
   rpc WatchDevice(WatchDeviceRequest) returns (stream WatchDeviceResponse) {
     option (google.api.http) = {
         get: "/{id}/watch"
+    };
+  }
+  rpc WatchDevices(WatchDevicesRequest) returns (stream WatchDevicesResponse) {
+    option (google.api.http) = {
+        get: "/watch"
     };
   }
   rpc UpdateDevice(UpdateDeviceRequest) returns (SavedDevice) {

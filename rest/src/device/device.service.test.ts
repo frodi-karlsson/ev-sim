@@ -20,6 +20,7 @@ import {
   UpdateDeviceRequest,
   UpdateDeviceRequestSchema,
   WatchDeviceRequestSchema,
+  WatchDevicesRequestSchema,
 } from "../proto/devices/v1/device_pb.js";
 import { Raw } from "../util/rpc.js";
 import { mockDevice, mockHandlerContext, mockUUID } from "../mocks.js";
@@ -273,6 +274,66 @@ describe("DeviceService", async () => {
       });
 
       controller.abort();
+    });
+  });
+
+  describe("watchDevices", () => {
+    test("should stream all devices and updates", async () => {
+      const controller = new AbortController();
+      const ctx = mockHandlerContext({ signal: controller.signal });
+
+      const id1 = mockUUID(101);
+      const id2 = mockUUID(102);
+      vi.spyOn(dbModule, "uuid")
+        .mockReturnValueOnce(id1)
+        .mockReturnValueOnce(id2);
+
+      await deviceResource.saveDevice(
+        save(mockDevice({ name: "Car A", latitude: 10, longitude: 10 })),
+        ctx,
+      );
+      await deviceResource.saveDevice(
+        save(mockDevice({ name: "Car B", latitude: 20, longitude: 20 })),
+        ctx,
+      );
+
+      const stream = deviceResource
+        .watchDevices(create(WatchDevicesRequestSchema, {}), ctx)
+        [Symbol.asyncIterator]();
+
+      const firstResult = await stream.next();
+      const devices = firstResult.value?.devices || [];
+
+      const carA = devices.find((d) => d.name === "Car A");
+      const carB = devices.find((d) => d.name === "Car B");
+
+      expect(carA).toBeDefined();
+      expect(carB).toBeDefined();
+      expect(carA?.latitude).toBe(10);
+
+      const id3 = mockUUID(103);
+      vi.spyOn(dbModule, "uuid").mockReturnValue(id3);
+
+      await deviceResource.saveDevice(
+        save(mockDevice({ name: "Car C", latitude: 30, longitude: 30 })),
+        ctx,
+      );
+
+      vi.useFakeTimers();
+      const secondResultPromise = stream.next();
+      await vi.advanceTimersByTimeAsync(1100);
+      const secondResult = await secondResultPromise;
+      vi.useRealTimers();
+
+      const newDevices = secondResult.value?.devices || [];
+      expect(newDevices.find((d) => d.name === "Car C")).toBeDefined();
+      expect(newDevices.length).toBeGreaterThanOrEqual(3);
+
+      controller.abort();
+
+      await store.delete(id1);
+      await store.delete(id2);
+      await store.delete(id3);
     });
   });
 });
