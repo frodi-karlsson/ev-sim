@@ -19,6 +19,7 @@ import {
   SaveDeviceRequestSchema,
   UpdateDeviceRequest,
   UpdateDeviceRequestSchema,
+  WatchDeviceRequestSchema,
 } from "../proto/devices/v1/device_pb.js";
 import { Raw } from "../util/rpc.js";
 import { mockDevice, mockHandlerContext, mockUUID } from "../mocks.js";
@@ -216,6 +217,63 @@ describe("DeviceService", async () => {
         });
       },
     );
+  });
+
+  describe("watchDevice", () => {
+    test("should stream device updates", async () => {
+      vi.spyOn(dbModule, "uuid").mockReturnValue(basicUuid);
+      const controller = new AbortController();
+      const ctx = mockHandlerContext({
+        signal: controller.signal,
+      });
+
+      const { id } = await deviceResource.saveDevice(
+        save(mockDevice({ name: "Initial Name" })),
+        ctx,
+      );
+
+      const stream = deviceResource
+        .watchDevice(create(WatchDeviceRequestSchema, { id }), ctx)
+        [Symbol.asyncIterator]();
+
+      const firstResult = await stream.next();
+      expect(firstResult.value?.device?.name).toBe("Initial Name");
+
+      // 3. Update Device
+      await deviceResource.updateDevice(
+        update(id as UUID, { name: "Updated Name" }),
+        ctx,
+      );
+
+      vi.useFakeTimers();
+      const secondResultPromise = stream.next();
+      await vi.advanceTimersByTimeAsync(1100);
+      const secondResult = await secondResultPromise;
+      vi.useRealTimers();
+
+      expect(secondResult.value?.device?.name).toBe("Updated Name");
+
+      // Cleanup
+      controller.abort();
+    });
+
+    test("should throw NotFound for missing device", async () => {
+      const controller = new AbortController();
+      const ctx = mockHandlerContext({ signal: controller.signal });
+
+      const stream = deviceResource
+        .watchDevice(
+          create(WatchDeviceRequestSchema, { id: mockUUID(999) }),
+          ctx,
+        )
+        [Symbol.asyncIterator]();
+
+      await expect(stream.next()).rejects.toMatchObject({
+        code: Code.NotFound,
+      });
+
+      controller.abort();
+    });
   });
 });
 

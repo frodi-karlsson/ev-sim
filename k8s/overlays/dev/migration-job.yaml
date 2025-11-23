@@ -20,3 +20,6 @@ spec:
             - name: DATABASE_URL
               value: postgresql://$(POSTGRES_USER):$(POSTGRES_PASSWORD)@postgres-db:5432/$(POSTGRES_DB)
       restartPolicy: OnFailure
+    metadata:
+      labels:
+        app: rest

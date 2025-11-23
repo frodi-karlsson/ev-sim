@@ -6,6 +6,7 @@ WORKDIR /app
 
 COPY rest/package.json rest/pnpm-lock.yaml* ./rest/
 COPY protobuf/ ./protobuf/
+COPY migrations ./migrations/
 
 WORKDIR /app/rest
 RUN pnpm install

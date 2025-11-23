@@ -14,8 +14,17 @@ import {
   SaveDeviceRequest,
   SaveDeviceRequestSchema,
   UpdateDeviceRequest,
+  WatchDeviceRequest,
+  WatchDeviceRequestSchema,
+  WatchDeviceResponse,
+  WatchDeviceResponseSchema,
 } from "../proto/devices/v1/device_pb.js";
-import { Code, HandlerContext, ServiceImpl } from "@connectrpc/connect";
+import {
+  Code,
+  ConnectError,
+  HandlerContext,
+  ServiceImpl,
+} from "@connectrpc/connect";
 import { create } from "@bufbuild/protobuf";
 import { createBetterValidator, toRaw } from "../util/rpc.js";
 import { reportConnect } from "../error.js";
@@ -41,6 +50,39 @@ export class DeviceServiceImpl implements ServiceImpl<typeof DeviceService> {
       );
     }
     return create(SavedDeviceSchema, dbDevice);
+  }
+
+  async *watchDevice(
+    request: WatchDeviceRequest,
+    context: HandlerContext,
+  ): AsyncIterable<WatchDeviceResponse> {
+    this.validator.assertValid(WatchDeviceRequestSchema, request, context);
+
+    while (!context.signal.aborted) {
+      try {
+        const device = await this.store.getById(request.id);
+
+        if (!device) {
+          reportConnect(
+            `Device with id ${request.id} not found`,
+            context,
+            Code.NotFound,
+          );
+        }
+        yield create(WatchDeviceResponseSchema, {
+          device: create(SavedDeviceSchema, device),
+        });
+      } catch (err) {
+        if (err instanceof ConnectError) throw err;
+        reportConnect(
+          `Error watching device with id ${request.id}: ${(err as Error).message}`,
+          context,
+          Code.Internal,
+        );
+      }
+
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+    }
   }
 
   async saveDevice(

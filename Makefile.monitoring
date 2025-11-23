@@ -1,0 +1,39 @@
+.PHONY: help deploy stop delete port-forward password status
+
+help: ## Show this help message
+	@echo "Available targets:"
+	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-20s %s\n", $$1, $$2}'
+
+deploy: ## Deploy PLG Stack (Promtail, Loki, Grafana)
+	@echo "Deploying PLG Stack..."
+	@helm repo add grafana https://grafana.github.io/helm-charts
+	@helm repo update
+	@kubectl create namespace monitoring --dry-run=client -o yaml | kubectl apply -f -
+	@helm upgrade --install loki grafana/loki-stack \
+		--namespace monitoring \
+		--set grafana.enabled=true \
+		--set promtail.enabled=true \
+		--set loki.persistence.enabled=true \
+		--set loki.persistence.size=10Gi
+	@echo "✅ Monitoring deployed! Run 'make -f Makefile.monitoring port-forward' to access."
+
+stop: ## Stop PLG Stack pods (Keeps log data)
+	@echo "Stopping PLG Stack..."
+	@helm uninstall loki --namespace monitoring 2>/dev/null || true
+	@echo "🛑 Monitoring stopped."
+
+delete: ## Delete monitoring namespace and ALL LOG DATA
+	@echo "💥 Destroying monitoring namespace and ALL LOG DATA..."
+	@kubectl delete namespace monitoring --ignore-not-found
+	@echo "💀 Monitoring data wiped."
+
+port-forward: ## Port forward Grafana to localhost:3000
+	@echo "Opening tunnel to Grafana (http://localhost:3000)..."
+	@kubectl port-forward --namespace monitoring service/loki-grafana 3000:80
+
+password: ## Get Grafana admin password
+	@echo "Grafana Admin Password:"
+	@kubectl get secret --namespace monitoring loki-grafana -o jsonpath="{.data.admin-password}" | base64 --decode ; echo
+
+status: ## Show monitoring pod status
+	@kubectl get pods -n monitoring

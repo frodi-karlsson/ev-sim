@@ -16,9 +16,12 @@ export function mockDevice(opt?: Partial<Raw<Device>>): Device {
   });
 }
 
-export function mockHandlerContext(): HandlerContext {
+export function mockHandlerContext(
+  opt?: Partial<HandlerContext>,
+): HandlerContext {
   return {
     values: new Map(),
+    ...opt,
   } as any;
 }
 

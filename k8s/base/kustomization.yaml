@@ -3,7 +3,11 @@ kind: Kustomization
 
 resources:
   - postgres-deployment.yaml
+  - postgres-network-policy.yaml
   - postgres-service.yaml
   - postgres-pvc.yaml
   - rest-deployment.yaml
   - rest-service.yaml
+  - http-deployment.yaml
+  - http-service.yaml
+  - engine-deployment.yaml

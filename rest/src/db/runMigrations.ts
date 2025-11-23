@@ -2,6 +2,7 @@ import pg from "pg";
 import { getMigrationFiles } from "./db.js";
 import { baseLogger } from "../log.js";
 import assert from "node:assert";
+import { migrationsDir } from "../paths.js";
 
 const { Pool } = pg;
 
@@ -13,7 +14,7 @@ async function run() {
   const client = await pool.connect();
 
   try {
-    baseLogger.info("Starting migration job...");
+    baseLogger.info({ migrationsDir }, "Starting migration job...");
     const migrations = getMigrationFiles();
 
     assert(migrations.length, "No migration files found");

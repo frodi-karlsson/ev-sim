@@ -165,9 +165,9 @@ export function createDeviceStore(pool: Pool): DeviceStore {
     },
   };
 }
+const DATABASE_URL = process.env.DATABASE_URL;
 
 export async function createProductionDeviceStore(): Promise<DeviceStore> {
-  const DATABASE_URL = process.env.DATABASE_URL;
   assert(DATABASE_URL, "DATABASE_URL environment variable is not set");
 
   const pool = new Pool({
@@ -220,7 +220,7 @@ export async function createTestDeviceStore(): Promise<DeviceStore> {
 export async function createEnvDeviceStore(): Promise<DeviceStore> {
   const NODE_ENV = process.env.NODE_ENV || "development";
 
-  if (NODE_ENV === "test") {
+  if (NODE_ENV !== "production" && !DATABASE_URL) {
     return createTestDeviceStore();
   } else {
     return createProductionDeviceStore();

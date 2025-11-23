@@ -9,9 +9,6 @@ import { createEnvDeviceStore } from "./device/remoteDb.js";
 import { Server } from "node:http";
 
 async function main(): Promise<void> {
-  const BASE_URL = process.env.BASE_URL;
-  assert(BASE_URL, "BASE_URL is not defined in environment variables");
-
   await using store = await createEnvDeviceStore();
 
   const connectHandler = connectNodeAdapter({
