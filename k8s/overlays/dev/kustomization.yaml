@@ -1,0 +1,35 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - ../../base
+  - namespace.yaml
+  - migration-job.yaml
+
+namespace: ev-sim-dev
+
+secretGenerator:
+  - literals:
+      - POSTGRES_DB=ev_sim_db
+      - POSTGRES_USER=app_user
+    name: postgres-secret
+    envs:
+      - .env
+        # contains POSTGRES_PASSWORD={your_password}
+
+replicas:
+  - count: 1
+    name: rest-deployment
+
+images:
+  - name: rest
+    newName: rest
+    newTag: latest
+
+commonAnnotations:
+  environment: development
+  managed-by: kustomize
+labels:
+  - includeSelectors: true
+    pairs:
+      environment: dev

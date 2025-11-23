@@ -5,6 +5,7 @@
   "main": "index.js",
   "type": "module",
   "scripts": {
+    "migrations": "node dist/src/db/runMigrations.js",
     "test": "vitest",
     "test:watch": "vitest --watch",
     "test:integration": "vitest run --config integration/vitest.config.ts",
@@ -12,14 +13,19 @@
     "check:buf": "cd ../protobuf && PATH=$PATH:$(pwd)/node_modules/.bin buf lint || cd ../rest",
     "typecheck": "tsc --noEmit",
     "check": "pnpm run check:buf && pnpm run typecheck && pnpm test",
-    "build": "pnpm beforebuild && tsc",
-    "dev": "nodemon watch src --ext ts --ignore src/proto --ignore integration  --exec \"pnpm build && node dist/src/index.js\"",
+    "build": "pnpm beforebuild && tsc && mkdir -p dist/src/db/migrations && cp -r src/db/migrations/. dist/src/db/migrations",
+    "dev": "pnpm build && node dist/src/index.js",
+    "//": "dev:watch in progress. resource management is hard",
+    "dev:watch": "nodemon watch src --ext ts --ignore src/proto --ignore integration  --exec \"pnpm run\"",
     "start": "node dist/src/index.js"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "packageManager": "pnpm@10.18.1",
+  "engines": {
+    "node": ">=24.0.0"
+  },
   "dependencies": {
     "@bufbuild/buf": "^1.60.0",
     "@bufbuild/protobuf": "^2.10.1",
@@ -28,12 +34,16 @@
     "@connectrpc/connect": "^2.1.1",
     "@connectrpc/connect-node": "^2.1.1",
     "@connectrpc/protoc-gen-connect-es": "^1.7.0",
+    "@testcontainers/postgresql": "^11.8.1",
     "express": "^5.1.0",
-    "pino": "^10.1.0"
+    "pg": "^8.16.3",
+    "pino": "^10.1.0",
+    "testcontainers": "^11.8.1"
   },
   "devDependencies": {
     "@types/express": "^5.0.5",
     "@types/node": "^24.10.1",
+    "@types/pg": "^8.15.6",
     "axios": "^1.13.2",
     "nodemon": "^3.1.11",
     "npm-run-all": "^4.1.5",

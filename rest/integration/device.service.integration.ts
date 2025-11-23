@@ -3,7 +3,7 @@ import assert from "node:assert";
 import { Axios, AxiosResponse } from "axios";
 import { Device, SavedDevice } from "../src/proto/devices/v1/device_pb.js";
 import { Raw } from "../src/util/rpc.js";
-import { mockDevice } from "../src/mocks.js";
+import { mockDevice, mockUUID } from "../src/mocks.js";
 
 const BASE_URL = process.env.BASE_URL;
 assert(!!BASE_URL, "BASE_URL is not defined in environment variables");
@@ -38,16 +38,32 @@ async function callRpc<Req, Res>(
 }
 
 describe("integration devices.v1.DeviceService", () => {
-  test("should return 404 for GetDevice 1", async () => {
+  test("should return 400 for GetDevice 1", async () => {
     const res = await callRpc<{ id: string }, SavedDevice>("GetDevice", {
       id: "1",
+    });
+
+    expect(res.status).toBe(400);
+  });
+
+  test("should return 404 for GetDevice with unsaved UUID", async () => {
+    const res = await callRpc<{ id: string }, SavedDevice>("GetDevice", {
+      id: mockUUID(),
     });
 
     expect(res.status).toBe(404);
   });
 
-  test("should return 404 for DeleteDevice 1", async () => {
+  test("should return 400 for DeleteDevice 1", async () => {
     const res = await callRpc<{ id: string }, {}>("DeleteDevice", { id: "1" });
+
+    expect(res.status).toBe(400);
+  });
+
+  test("should return 404 for DeleteDevice with unsaved UUID", async () => {
+    const res = await callRpc<{ id: string }, {}>("DeleteDevice", {
+      id: mockUUID(),
+    });
 
     expect(res.status).toBe(404);
   });
@@ -59,14 +75,10 @@ describe("integration devices.v1.DeviceService", () => {
         device: {
           name: "Test Device",
           description: "I'm a test device",
-          charge: {
-            isCharging: false,
-            level: 75,
-          },
-          location: {
-            latitude: 37.7749,
-            longitude: -122.4194,
-          },
+          charge: 75,
+          isCharging: false,
+          latitude: 37.7749,
+          longitude: -122.4194,
         },
       },
     );
@@ -76,7 +88,7 @@ describe("integration devices.v1.DeviceService", () => {
     try {
       expect(putRes.status).toBe(200);
 
-      expect(savedDevice).toMatchObject<Raw<Device>>({
+      expect(savedDevice).toMatchObject<Partial<Raw<Device>>>({
         name: "Test Device",
         description: "I'm a test device",
       });
@@ -87,7 +99,7 @@ describe("integration devices.v1.DeviceService", () => {
       expect(getRes.status).toBe(200);
 
       const device = getRes.data;
-      expect(device).toMatchObject<Raw<Device>>({
+      expect(device).toMatchObject<Partial<Raw<Device>>>({
         name: "Test Device",
         description: "I'm a test device",
       });
@@ -103,14 +115,10 @@ describe("integration devices.v1.DeviceService", () => {
         device: {
           name: "Test Device",
           description: "I'm a test device",
-          location: {
-            latitude: 37.7749,
-            longitude: -122.4194,
-          },
-          charge: {
-            isCharging: false,
-            level: 75,
-          },
+          latitude: 37.7749,
+          longitude: -122.4194,
+          charge: 75,
+          isCharging: false,
         },
       },
     );
@@ -119,14 +127,10 @@ describe("integration devices.v1.DeviceService", () => {
     expect(savedDevice).toMatchObject<Raw<Device>>({
       name: "Test Device",
       description: "I'm a test device",
-      location: {
-        latitude: 37.7749,
-        longitude: -122.4194,
-      },
-      charge: {
-        isCharging: false,
-        level: 75,
-      },
+      latitude: 37.7749,
+      longitude: -122.4194,
+      charge: 75,
+      isCharging: false,
     });
 
     try {
@@ -141,7 +145,7 @@ describe("integration devices.v1.DeviceService", () => {
         },
       });
       expect(patchRes.status).toBe(200);
-      expect(patchRes.data).toMatchObject<Raw<Device>>({
+      expect(patchRes.data).toMatchObject<Partial<Raw<Device>>>({
         name: "Updated Test Device",
         description: "I'm a test device",
       });
@@ -155,14 +159,10 @@ describe("integration devices.v1.DeviceService", () => {
       expect(device).toMatchObject<Raw<Device>>({
         name: "Updated Test Device",
         description: "I'm a test device",
-        location: {
-          latitude: 37.7749,
-          longitude: -122.4194,
-        },
-        charge: {
-          isCharging: false,
-          level: 75,
-        },
+        latitude: 37.7749,
+        longitude: -122.4194,
+        charge: 75,
+        isCharging: false,
       });
     } finally {
       await callRpc<{ id: string }, {}>("DeleteDevice", { id: savedDevice.id });
@@ -176,14 +176,10 @@ describe("integration devices.v1.DeviceService", () => {
         device: {
           name: "Test Device",
           description: "I'm a test device",
-          charge: {
-            isCharging: false,
-            level: 75,
-          },
-          location: {
-            latitude: 37.7749,
-            longitude: -122.4194,
-          },
+          charge: 75,
+          isCharging: false,
+          latitude: 37.7749,
+          longitude: -122.4194,
         },
       },
     );
@@ -207,14 +203,10 @@ describe("integration devices.v1.DeviceService", () => {
       {
         device: {
           name: "Test Device",
-          charge: {
-            isCharging: false,
-            level: 75,
-          },
-          location: {
-            latitude: 37.7749,
-            longitude: -122.4194,
-          },
+          charge: 75,
+          isCharging: false,
+          latitude: 37.7749,
+          longitude: -122.4194,
         },
       },
     );
@@ -222,14 +214,10 @@ describe("integration devices.v1.DeviceService", () => {
     expect(res.data).toStrictEqual<Raw<SavedDevice>>({
       id: expect.any(String),
       name: "Test Device",
-      charge: {
-        level: 75,
-        isCharging: false,
-      },
-      location: {
-        latitude: 37.7749,
-        longitude: -122.4194,
-      },
+      charge: 75,
+      isCharging: false,
+      latitude: 37.7749,
+      longitude: -122.4194,
     });
   });
 
@@ -340,14 +328,10 @@ describe("integration devices.v1.DeviceService", () => {
           device: {
             name: "Valid Device",
             description: "I'm valid",
-            charge: {
-              isCharging: false,
-              level: 75,
-            },
-            location: {
-              latitude: 37.7749,
-              longitude: -122.4194,
-            },
+            charge: 75,
+            isCharging: false,
+            latitude: 37.7749,
+            longitude: -122.4194,
           },
         },
       );
@@ -370,19 +354,15 @@ describe("integration devices.v1.DeviceService", () => {
   const partialUpdateTests: {
     testName: string;
     original?: Partial<Raw<Device>>;
-    patch: any;
+    patch: Partial<Raw<Device>>;
   }[] = [
     {
       testName: "no name or description",
       patch: {
-        charge: {
-          isCharging: false,
-          level: 75,
-        },
-        location: {
-          latitude: 37.7749,
-          longitude: -122.4194,
-        },
+        isCharging: false,
+        charge: 75,
+        latitude: 37.7749,
+        longitude: -122.4194,
       },
     },
     {
@@ -392,11 +372,9 @@ describe("integration devices.v1.DeviceService", () => {
       },
     },
     {
-      testName: "partial charge only",
+      testName: "only charge",
       patch: {
-        charge: {
-          level: 90,
-        },
+        charge: 90,
       },
     },
   ];
@@ -430,9 +408,7 @@ describe("integration devices.v1.DeviceService", () => {
         expect(getRes.status).toBe(200);
 
         const device = getRes.data;
-        for (const key in patch) {
-          expect((device as any)[key]).toMatchObject((patch as any)[key]);
-        }
+        expect(device).toMatchObject(patch);
       } finally {
         await callRpc<{ id: string }, {}>("DeleteDevice", {
           id: savedDevice.id,

@@ -2,7 +2,7 @@ import { DescMessage, Message, MessageShape } from "@bufbuild/protobuf";
 import { createValidator, Validator } from "@bufbuild/protovalidate";
 import { reportValidation } from "../error.js";
 import { HandlerContext } from "@connectrpc/connect";
-import { Saved } from "../db.model.js";
+import { Saved } from "../db/db.js";
 
 export type RawInner<T extends Message<string>> = Omit<
   T,

@@ -6,11 +6,15 @@ import "google/api/annotations.proto";
 import "buf/validate/validate.proto";
 
 message GetDeviceRequest {
-  string id = 1;
+  string id = 1 [
+      (buf.validate.field).string.uuid = true
+  ];
 }
 
 message UpdateDeviceRequest {
-  string id = 1;
+  string id = 1 [
+      (buf.validate.field).string.uuid = true
+  ];
   PartialDevice device = 2;
 }
 
@@ -19,33 +23,8 @@ message SaveDeviceRequest {
 }
 
 message DeleteDeviceRequest {
-  string id = 1;
-}
-
-message Coordinates {
-  double latitude = 1 [
-    (buf.validate.field).double.gte=-90.0,
-    (buf.validate.field).double.lte=90.0
-  ];
-  double longitude = 2 [
-    (buf.validate.field).double.gte=-180.0,
-    (buf.validate.field).double.lte=180.0
-  ];
-}
-
-message Charge {
-  double level = 1 [
-    (buf.validate.field).double.gte=0.0,
-    (buf.validate.field).double.lte=100.0
-  ];
-  optional bool is_charging = 2 [
-    (buf.validate.field).required = true,
-    (buf.validate.field).cel = {
-        // For some reason, the built-in boolean validation is not working as expected. 'yes' passed in a unit test. No bueno.
-        id: "is_charging-is_bool"
-        message: "is_charging must be a boolean"
-        expression: "this == true || this == false"
-    }
+  string id = 1 [
+      (buf.validate.field).string.uuid = true
   ];
 }
 
@@ -54,13 +33,28 @@ message Device {
     (buf.validate.field).string.min_len=1,
     (buf.validate.field).string.max_len=100
   ];
-  Coordinates location = 2 [
-    (buf.validate.field).required = true
+  double latitude = 2 [
+    (buf.validate.field).double.gte=-90.0,
+    (buf.validate.field).double.lte=90.0
   ];
-  Charge charge = 3 [
-    (buf.validate.field).required = true
+  double longitude = 3 [
+    (buf.validate.field).double.gte=-180.0,
+    (buf.validate.field).double.lte=180.0
   ];
-  optional string description = 4 [
+  double charge = 4 [
+    (buf.validate.field).double.gte=0.0,
+    (buf.validate.field).double.lte=100.0
+  ];
+  optional bool is_charging = 5 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).cel = {
+        // For some reason, the built-in boolean validation is not working as expected. 'yes' passed in a unit test. No bueno.
+        id: "is_charging-is_bool"
+        message: "is_charging must be a boolean"
+        expression: "this == true || this == false"
+    }
+  ];
+  optional string description = 6 [
     (buf.validate.field).string.max_len=100
   ];
 }
@@ -70,30 +64,61 @@ message PartialDevice {
       (buf.validate.field).string.min_len=1,
       (buf.validate.field).string.max_len=100
     ];
-    optional Coordinates location = 2 [
-      (buf.validate.field).required = true
+    optional double latitude = 2 [
+      (buf.validate.field).double.gte=-90.0,
+      (buf.validate.field).double.lte=90.0
     ];
-    optional Charge charge = 3 [
-      (buf.validate.field).required = true
+    optional double longitude = 3 [
+      (buf.validate.field).double.gte=-180.0,
+      (buf.validate.field).double.lte=180.0
     ];
-    optional string description = 4 [
+    optional double charge = 4 [
+      (buf.validate.field).double.gte=0.0,
+      (buf.validate.field).double.lte=100.0
+    ];
+    optional bool is_charging = 5 [
+      (buf.validate.field).cel = {
+          // For some reason, the built-in boolean validation is not working as expected. 'yes' passed in a unit test. No bueno.
+          id: "is_charging-is_bool"
+          message: "is_charging must be a boolean"
+          expression: "this == true || this == false"
+      }
+    ];
+    optional string description = 6 [
       (buf.validate.field).string.max_len=100
     ];
 }
 
 message SavedDevice {
-  string id = 1;
+  string id = 1 [
+      (buf.validate.field).string.uuid = true
+  ];
   string name = 2 [
     (buf.validate.field).string.min_len=1,
     (buf.validate.field).string.max_len=100
   ];
-  Coordinates location = 3 [
-    (buf.validate.field).required = true
+  double latitude = 3 [
+    (buf.validate.field).double.gte=-90.0,
+    (buf.validate.field).double.lte=90.0
   ];
-  Charge charge = 4 [
-    (buf.validate.field).required = true
+  double longitude = 4 [
+    (buf.validate.field).double.gte=-180.0,
+    (buf.validate.field).double.lte=180.0
   ];
-  optional string description = 5 [
+  double charge = 5 [
+    (buf.validate.field).double.gte=0.0,
+    (buf.validate.field).double.lte=100.0
+  ];
+  optional bool is_charging = 6 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).cel = {
+        // For some reason, the built-in boolean validation is not working as expected. 'yes' passed in a unit test. No bueno.
+        id: "is_charging-is_bool"
+        message: "is_charging must be a boolean"
+        expression: "this == true || this == false"
+    }
+  ];
+  optional string description = 7 [
     (buf.validate.field).string.max_len=100
   ];
 }

@@ -1,34 +1,56 @@
-import { describe, test, expect, beforeEach, vi } from "vitest";
-import { InMemoryDB } from "../inmemoryDb.js";
+import {
+  describe,
+  test,
+  expect,
+  vi,
+  beforeAll,
+  afterEach,
+  afterAll,
+} from "vitest";
 import { DeviceServiceImpl } from "./device.service.js";
-import { DB } from "../db.model.js";
+import * as dbModule from "../db/db.js";
 import { create } from "@bufbuild/protobuf";
 import {
   Device,
   GetDeviceRequest,
   GetDeviceRequestSchema,
+  PartialDevice,
   SaveDeviceRequest,
   SaveDeviceRequestSchema,
   UpdateDeviceRequest,
   UpdateDeviceRequestSchema,
 } from "../proto/devices/v1/device_pb.js";
 import { Raw } from "../util/rpc.js";
-import { mockDevice, mockHandlerContext } from "../mocks.js";
+import { mockDevice, mockHandlerContext, mockUUID } from "../mocks.js";
 import { Code } from "@connectrpc/connect";
+import { createTestDeviceStore, DeviceStore } from "./remoteDb.js";
+import { UUID } from "node:crypto";
+import { baseLogger } from "../log.js";
 
-describe("DeviceService", () => {
-  let mockDb: DB<Raw<Device>>;
+describe("DeviceService", async () => {
   let deviceResource: DeviceServiceImpl;
+  let store: DeviceStore;
+  const basicUuid = mockUUID();
 
-  beforeEach(() => {
-    mockDb = new InMemoryDB<Device>();
-    deviceResource = new DeviceServiceImpl(mockDb);
+  beforeAll(async () => {
+    baseLogger.info("Running beforeAll hook");
+    store = await createTestDeviceStore();
+    baseLogger.info("Created store");
+    deviceResource = new DeviceServiceImpl(store);
+  });
+
+  afterAll(async () => {
+    await store[Symbol.asyncDispose]();
+  });
+
+  afterEach(async () => {
+    await store.delete(basicUuid);
   });
 
   describe("getDevice", () => {
     test("should get existing device", async () => {
-      vi.spyOn(mockDb, "newId").mockReturnValue("1");
-      await deviceResource.saveDevice(
+      vi.spyOn(dbModule, "uuid").mockReturnValue(basicUuid);
+      const { id } = await deviceResource.saveDevice(
         save(
           mockDevice({
             description: "This device exists",
@@ -38,7 +60,7 @@ describe("DeviceService", () => {
       );
 
       const device = await deviceResource.getDevice(
-        get("1"),
+        get(id as UUID),
         mockHandlerContext(),
       );
 
@@ -47,7 +69,7 @@ describe("DeviceService", () => {
 
     test("should throw ConnectError if device does not exist", async () => {
       await expect(
-        deviceResource.getDevice(get("non-existent-id"), mockHandlerContext()),
+        deviceResource.getDevice(get(mockUUID(123)), mockHandlerContext()),
       ).rejects.toEqual(
         expect.objectContaining({
           code: Code.NotFound,
@@ -60,20 +82,20 @@ describe("DeviceService", () => {
   const invalidUpdates = [
     { name: 12345 as any },
     { description: true as any },
-    { location: { latitude: "invalid" as any, longitude: 13.21 } },
-    { location: { latitude: 100.0, longitude: 13.21 } }, // Invalid latitude
-    { location: { latitude: 55.73, longitude: -200.0 } }, // Invalid longitude
-    { charge: { level: -10 } },
-    { charge: { level: 10, isCharging: "yes" as any } },
+    { latitude: "invalid" as any, longitude: 13.21 },
+    { latitude: 100.0, longitude: 13.21 }, // Invalid latitude
+    { latitude: 55.73, longitude: -200.0 }, // Invalid longitude
+    { charge: -10 },
+    { charge: 10, isCharging: "yes" as any },
     { name: "A".repeat(300) }, // Exceeds max length
     { description: "D".repeat(1000) }, // Exceeds max length
   ];
 
   describe("updateDevice", () => {
     test("should update existing device", async () => {
-      vi.spyOn(mockDb, "newId").mockReturnValue("2");
+      vi.spyOn(dbModule, "uuid").mockReturnValue(basicUuid);
       const ctx = mockHandlerContext();
-      await deviceResource.saveDevice(
+      const { id } = await deviceResource.saveDevice(
         save(
           mockDevice({
             name: "Old Device Name",
@@ -83,10 +105,13 @@ describe("DeviceService", () => {
       );
 
       const updatedDevice = await deviceResource.updateDevice(
-        update("2", { name: "New Device Name" }),
+        update(id as UUID, { name: "New Device Name" }),
         ctx,
       );
-      const fetchedDevice = await deviceResource.getDevice(get("2"), ctx);
+      const fetchedDevice = await deviceResource.getDevice(
+        get(id as UUID),
+        ctx,
+      );
 
       expect(updatedDevice.name).toBe("New Device Name");
       expect(fetchedDevice.name).toBe("New Device Name");
@@ -96,7 +121,7 @@ describe("DeviceService", () => {
       const ctx = mockHandlerContext();
       await expect(
         deviceResource.updateDevice(
-          update("non-existent-id", { name: "Name" }),
+          update(mockUUID(123), { name: "Name" }),
           ctx,
         ),
       ).rejects.toEqual(
@@ -109,8 +134,8 @@ describe("DeviceService", () => {
 
     test("should strip unknown fields silently", async () => {
       const ctx = mockHandlerContext();
-      vi.spyOn(mockDb, "newId").mockReturnValue("2");
-      await deviceResource.saveDevice(
+      vi.spyOn(dbModule, "uuid").mockReturnValue(basicUuid);
+      const { id } = await deviceResource.saveDevice(
         save(
           mockDevice({
             name: "Device for Silent Strip Update",
@@ -120,8 +145,11 @@ describe("DeviceService", () => {
       );
       await expect(
         deviceResource.updateDevice(
-          // @ts-expect-error Testing invalid input
-          update("2", { invalidField: "Invalid" }),
+          update(
+            id as UUID,
+            // @ts-expect-error Testing invalid input
+            { invalidField: "Invalid" },
+          ),
           ctx,
         ),
       ).resolves.not.toMatchObject({
@@ -133,8 +161,8 @@ describe("DeviceService", () => {
       "should throw ConnectError 400 for invalid update %o",
       async (invalidUpdate) => {
         const ctx = mockHandlerContext();
-        vi.spyOn(mockDb, "newId").mockReturnValue("2");
-        await deviceResource.saveDevice(
+        vi.spyOn(dbModule, "uuid").mockReturnValue(basicUuid);
+        const { id } = await deviceResource.saveDevice(
           save(
             mockDevice({
               name: "Device for invalid Update",
@@ -144,7 +172,10 @@ describe("DeviceService", () => {
         );
 
         await expect(
-          deviceResource.updateDevice(update("2", invalidUpdate as any), ctx),
+          deviceResource.updateDevice(
+            update(id as UUID, invalidUpdate as any),
+            ctx,
+          ),
         ).rejects.toMatchObject({
           code: Code.InvalidArgument,
         });
@@ -177,7 +208,7 @@ describe("DeviceService", () => {
       "should throw ConnectError 400 on invalid save %o",
       async (invalidSave) => {
         const ctx = mockHandlerContext();
-        vi.spyOn(mockDb, "newId").mockReturnValue("2");
+        vi.spyOn(dbModule, "uuid").mockReturnValue(basicUuid);
         await expect(
           deviceResource.saveDevice(save(invalidSave), ctx),
         ).rejects.toMatchObject({
@@ -188,11 +219,11 @@ describe("DeviceService", () => {
   });
 });
 
-function get(id: string): GetDeviceRequest {
+function get(id: UUID): GetDeviceRequest {
   return create(GetDeviceRequestSchema, { id });
 }
 
-function update(id: string, device: Raw<Device>): UpdateDeviceRequest {
+function update(id: UUID, device: Raw<PartialDevice>): UpdateDeviceRequest {
   return create(UpdateDeviceRequestSchema, { id, device });
 }
 
